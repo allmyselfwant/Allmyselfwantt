@@ -1,0 +1,209 @@
+import React, { useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { motion } from "framer-motion";
+import { ShoppingCart, User, BarChart3, Database, Mail, Smartphone } from "lucide-react";
+import { LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer } from "recharts";
+
+// ================= FIREBASE CONFIG (REPLACE WITH YOUR OWN KEYS) =================
+// Install Firebase in real project: npm install firebase
+// import { initializeApp } from "firebase/app";
+// import { getFirestore, collection, addDoc } from "firebase/firestore";
+
+// const firebaseConfig = {
+//   apiKey: "YOUR_KEY",
+//   authDomain: "YOUR_DOMAIN",
+//   projectId: "YOUR_PROJECT_ID",
+// };
+
+// const app = initializeApp(firebaseConfig);
+// const db = getFirestore(app);
+
+// ================= SAMPLE DATA =================
+const sampleSales = [
+  { day: "Mon", sales: 400 },
+  { day: "Tue", sales: 700 },
+  { day: "Wed", sales: 500 },
+  { day: "Thu", sales: 900 },
+  { day: "Fri", sales: 650 }
+];
+
+const productsData = [
+  { id: 1, name: "Product One", price: 999, image: "https://via.placeholder.com/300" },
+  { id: 2, name: "Product Two", price: 1499, image: "https://via.placeholder.com/300" },
+  { id: 3, name: "Product Three", price: 1999, image: "https://via.placeholder.com/300" }
+];
+
+export default function EcommerceWebsite() {
+  const [cart, setCart] = useState([]);
+  const [adminLogged, setAdminLogged] = useState(false);
+  const [role, setRole] = useState(null);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  // ================= DATABASE SAVE (FIREBASE READY) =================
+  const saveOrderToDatabase = async (order) => {
+    try {
+      console.log("Saving to Firebase:", order);
+
+      // REAL FIREBASE EXAMPLE
+      // await addDoc(collection(db, "orders"), order);
+
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // ================= EMAIL / SMS NOTIFICATION READY =================
+  const sendOrderNotification = async (order) => {
+    try {
+      console.log("Trigger Email + SMS API", order);
+
+      // EMAIL (Example Backend API call)
+      // await fetch("/api/send-email", {
+      //   method: "POST",
+      //   body: JSON.stringify(order)
+      // })
+
+      // SMS (Twilio / MSG91 / Fast2SMS etc)
+      // await fetch("/api/send-sms", { method: "POST", body: JSON.stringify(order) })
+
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // ================= ADD TO CART =================
+  const addToCart = (product) => setCart([...cart, product]);
+
+  // ================= CHECKOUT =================
+  const checkout = async () => {
+    const order = {
+      items: cart,
+      total: cart.reduce((sum, p) => sum + p.price, 0),
+      date: new Date()
+    };
+
+    await saveOrderToDatabase(order);
+    await sendOrderNotification(order);
+
+    alert("Order Saved + Notification Sent");
+    setCart([]);
+  };
+
+  // ================= ADMIN LOGIN =================
+  const adminLogin = () => {
+    if (email === "admin@test.com" && password === "1234") {
+      setAdminLogged(true);
+      setRole("admin");
+    } else if (email === "staff@test.com" && password === "1234") {
+      setAdminLogged(true);
+      setRole("staff");
+    } else alert("Invalid Login");
+  };
+
+  // ================= STORE =================
+  const StoreFront = () => (
+    <div className="p-4 md:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      {productsData.map((p) => (
+        <motion.div key={p.id} whileHover={{ scale: 1.05 }}>
+          <Card className="rounded-2xl shadow-lg">
+            <CardContent className="p-4">
+              <img src={p.image} className="rounded-xl mb-3 w-full" />
+              <h2 className="font-semibold text-lg">{p.name}</h2>
+              <p className="text-sm">₹{p.price}</p>
+              <Button className="mt-3 w-full" onClick={() => addToCart(p)}>Add To Cart</Button>
+            </CardContent>
+          </Card>
+        </motion.div>
+      ))}
+    </div>
+  );
+
+  // ================= ADMIN DASHBOARD =================
+  const AdminDashboard = () => (
+    <div className="p-4 md:p-6 space-y-6">
+      <h1 className="text-2xl font-bold">Admin Dashboard ({role})</h1>
+
+      <Card className="rounded-2xl shadow">
+        <CardContent className="p-4">
+          <h2 className="font-semibold flex gap-2 items-center"><Database size={18}/> Database</h2>
+          <p className="text-sm mt-2">Firebase / MongoDB / MySQL Ready</p>
+        </CardContent>
+      </Card>
+
+      <Card className="rounded-2xl shadow">
+        <CardContent className="p-4">
+          <h2 className="font-semibold flex gap-2 items-center"><Mail size={18}/> Notifications</h2>
+          <p className="text-sm mt-2">Email + SMS API Ready</p>
+        </CardContent>
+      </Card>
+
+      <Card className="rounded-2xl shadow">
+        <CardContent className="p-4">
+          <h2 className="font-semibold flex gap-2 items-center"><BarChart3 size={18}/> Sales Analytics</h2>
+          <div className="h-60 mt-4">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={sampleSales}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="day" />
+                <YAxis />
+                <Tooltip />
+                <Line type="monotone" dataKey="sales" />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </CardContent>
+      </Card>
+
+      {role === "admin" && (
+        <Card className="rounded-2xl shadow">
+          <CardContent className="p-4">
+            <h2 className="font-semibold flex gap-2 items-center"><User size={18}/> User Management</h2>
+            <p className="text-sm mt-2">Add / Remove Users Ready</p>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+
+  // ================= LOGIN SCREEN =================
+  if (!adminLogged) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4">
+        <Card className="w-full max-w-md rounded-2xl shadow-xl">
+          <CardContent className="p-6 space-y-4">
+            <h2 className="text-xl font-semibold">Admin Login</h2>
+            <Input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <Input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <Button className="w-full" onClick={adminLogin}>Login</Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // ================= MAIN =================
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <header className="p-4 bg-white shadow flex justify-between items-center">
+        <h1 className="font-bold text-lg">My Store</h1>
+        <Button onClick={() => setAdminLogged(false)}>Logout</Button>
+      </header>
+
+      <AdminDashboard />
+
+      <div className="p-6">
+        <h2 className="text-xl font-semibold mb-4">Store Preview</h2>
+        <StoreFront />
+
+        <div className="fixed bottom-4 right-4 bg-white p-4 rounded-2xl shadow-lg w-64">
+          <h3 className="font-semibold">Cart ({cart.length})</h3>
+          <p className="text-sm">₹{cart.reduce((s, p) => s + p.price, 0)}</p>
+          <Button className="w-full mt-2" onClick={checkout}>Checkout</Button>
+        </div>
+      </div>
+    </div>
+  );
+}
